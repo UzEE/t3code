@@ -883,6 +883,12 @@ const SETTINGS_ROWS = [
     nonMacOnly: true,
   },
   {
+    id: "project-rail",
+    title: "Project rail",
+    to: "/settings/general",
+    searchTerms: ["projects icons column switcher badge attention sidebar discord slack"],
+  },
+  {
     id: "auto-settle-inactive-threads",
     title: msg("Auto-settle inactive threads"),
     to: "/settings/threads",

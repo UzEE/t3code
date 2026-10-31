@@ -82,6 +82,7 @@ import {
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
+  PanelLeftIcon,
   PaletteIcon,
   RotateCcwIcon,
   SettingsIcon,
@@ -133,6 +134,7 @@ import {
 } from "../lib/workspaceFocus";
 import { composerPromptLink, copyPromptLink } from "./promptLinks/copyPromptLink";
 import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
+import { PROJECT_RAIL_COMMANDS } from "@t3tools/shared/keybindings";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { readLocalApi } from "../localApi";
 import { desktopLocalBackendId } from "../connection/desktopLocal";
@@ -513,6 +515,7 @@ function OpenCommandPaletteDialog(props: {
   const [workspaceFolderPending, setWorkspaceFolderPending] = useState(false);
   const [workspaceFolderError, setWorkspaceFolderError] = useState<string | null>(null);
   const workspaceFolderSubmitting = useRef(false);
+  const projectRailEnabled = useClientSettings((s) => s.sidebarProjectRailEnabled);
   const createProject = useAtomCommand(projectEnvironment.create, {
     reportFailure: false,
   });
@@ -2001,6 +2004,20 @@ function OpenCommandPaletteDialog(props: {
     icon: <FolderIcon className={ITEM_ICON_CLASS} />,
     run: () => updateClientSettings({ boringSidebarEnabled: !boringSidebarEnabled }),
   });
+
+  if (!boringSidebarEnabled) {
+    actionItems.push({
+      kind: "action",
+      value: "action:project-rail",
+      searchTerms: ["project rail", "projects", "sidebar", "icons", "toggle"],
+      title: projectRailEnabled ? "Hide project rail" : "Show project rail",
+      icon: <PanelLeftIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: PROJECT_RAIL_COMMANDS.toggle,
+      run: async () => {
+        await updateClientSettings({ sidebarProjectRailEnabled: !projectRailEnabled });
+      },
+    });
+  }
 
   if (environments.some((environment) => environment.serverConfig !== null)) {
     actionItems.push({

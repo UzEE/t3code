@@ -304,6 +304,11 @@ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
+  ProjectRailColumn,
+  useProjectRailVisible,
+  useRailScopedNewThread,
+} from "./sidebar/ProjectRail";
+import {
   composerDraftHasUserContent,
   DraftId,
   useComposerDraftStore,
@@ -3978,6 +3983,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }),
       )
     : null;
+  const projectRailVisible = useProjectRailVisible();
+  const startRailScopedNewThread = useRailScopedNewThread({
+    projectGroups,
+    selectedScopeKeys: projectScopeKeys,
+    newThreadContext,
+    routeThreadRef,
+  });
 
   const viewed = newThreadContext.activeThread ?? newThreadContext.activeDraftThread;
   const hasEnvironmentFilter = excludedEnvironmentIds.size > 0;
@@ -4004,6 +4016,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
     if (event?.shiftKey || canReuseCurrentProject) {
       if (isMobile) setOpenMobile(false);
+      if (startRailScopedNewThread()) return;
       // With no current or open project, such as when every project is archived, pick one.
       void startNewThreadFromContext({
         activeDraftThread: newThreadContext.activeDraftThread,
@@ -4026,6 +4039,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
+      <ProjectRailColumn
+        projectGroups={projectGroups}
+        selectedScopeKeys={projectScopeKeys}
+        onSelectedScopeKeysChange={setProjectScopeKeys}
+        threads={threads}
+        now={snoozeNow}
+        snapshotsReady={allProjectSnapshotsReady && allProjectConfigsReady}
+        routeDraftProjectRef={
+          routeDraftThread
+            ? `${routeDraftThread.environmentId}:${routeDraftThread.projectId}`
+            : null
+        }
+        routeThreadRef={routeThreadRef}
+        onOpenProjectSettings={openProjectSettings}
+      />
       <SidebarContent
         ref={sidebarContentRef}
         className={cn(
@@ -4054,7 +4082,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             }}
           >
             <SidebarThreadHeader
-              hasProjects={projects.length > 0 || excludedIds.length > 0}
+              // The rail replaces this menu, except while an environment filter needs clearing.
+              hasProjects={excludedIds.length > 0 || (projects.length > 0 && !projectRailVisible)}
               projectScope={
                 <SidebarProjectScopeMenu
                   triggerRef={projectScopeTriggerRef}
