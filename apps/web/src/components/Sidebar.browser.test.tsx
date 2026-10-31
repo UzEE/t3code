@@ -168,6 +168,10 @@ it("hides and restores an environment's threads and drafts from the project pick
   stack.defer(() => useUiStateStore.setState(ui, true));
   stack.defer(() => useComposerDraftStore.setState(drafts, true));
   useUiStateStore.setState({ sidebarProjectScopeKeys: [], sidebarExcludedEnvironmentIds: [] });
+  const previousSettings = getClientSettings();
+  stack.defer(() => __setClientSettingsForTests(previousSettings));
+  // The project rail replaces the Projects menu this upstream test uses.
+  __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarProjectRailEnabled: false });
   const local = project("web");
   const remote = { ...project("api"), environmentId: EnvironmentId.make("remote") };
   vi.mocked(useEnvironmentIdentities).mockReturnValue([
