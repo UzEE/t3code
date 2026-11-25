@@ -200,8 +200,8 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
     when: "modelPickerOpen && isDesktop",
   })),
   { key: "mod+alt+r", command: PROJECT_RAIL_COMMANDS.toggle },
-  { key: "mod+alt+[", command: PROJECT_RAIL_COMMANDS.previous },
-  { key: "mod+alt+]", command: PROJECT_RAIL_COMMANDS.next },
+  { key: "mod+alt+[", command: PROJECT_RAIL_COMMANDS.previous, when: "!terminalFocus" },
+  { key: "mod+alt+]", command: PROJECT_RAIL_COMMANDS.next, when: "!terminalFocus" },
   { key: "mod+alt+0", command: PROJECT_RAIL_COMMANDS.showAll },
   ...PROJECT_RAIL_COMMANDS.jump.map((command, index) => ({
     key: `mod+alt+${index + 1}`,
