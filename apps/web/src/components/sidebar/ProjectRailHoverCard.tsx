@@ -60,58 +60,58 @@ function resolveStatusBadge(input: {
     case "working":
       return {
         label: input.goalActive
-          ? msg("Goal", { $context: "thread status" })
-          : msg("Working", { $context: "thread status" }),
+          ? msg({ context: "thread status" })`Goal`
+          : msg({ context: "thread status" })`Working`,
         Icon: CircleDashedIcon,
         className: "text-info-foreground",
       };
     case "waiting":
       return {
-        label: msg("Waiting", { $context: "thread status" }),
+        label: msg({ context: "thread status" })`Waiting`,
         Icon: CircleDotDashedIcon,
         className: "text-muted-foreground",
       };
     case "approval":
       return {
-        label: msg("Approval", { $context: "thread status" }),
+        label: msg({ context: "thread status" })`Approval`,
         Icon: ShieldQuestionIcon,
         className: "text-warning-foreground",
       };
     case "input":
       return {
-        label: msg("Input", { $context: "thread status" }),
+        label: msg({ context: "thread status" })`Input`,
         Icon: MessageCircleQuestionIcon,
         className: "text-indigo-600 dark:text-indigo-300",
       };
     case "request":
       return {
-        label: msg("Request", { $context: "thread status" }),
+        label: msg({ context: "thread status" })`Request`,
         Icon: UserRoundIcon,
         className: "text-guest-foreground",
       };
     case "limited":
       return {
-        label: msg("Limited", { $context: "thread status" }),
+        label: msg({ context: "thread status" })`Limited`,
         Icon: CircleAlertIcon,
         className: "text-warning-foreground",
       };
     case "failed":
       return {
-        label: msg("Failed", { $context: "thread status" }),
+        label: msg({ context: "thread status" })`Failed`,
         Icon: CircleAlertIcon,
         className: "text-error-foreground",
       };
     case "ready":
       if (input.isWoke) {
         return {
-          label: msg("Woke", { $context: "thread status" }),
+          label: msg({ context: "thread status" })`Woke`,
           Icon: AlarmClockIcon,
           className: "text-warning-foreground",
         };
       }
       return input.isUnread
         ? {
-            label: msg("Done", { $context: "thread status" }),
+            label: msg({ context: "thread status" })`Done`,
             Icon: CircleCheckIcon,
             className: "text-success-foreground",
           }
@@ -209,7 +209,7 @@ export function ProjectRailHoverCard(props: {
 
   return (
     <ThreadHoverCard
-      title={project?.displayName ?? gt("No project")}
+      title={project?.displayName ?? gt`No project`}
       footer={
         preview && preview.total > 0 ? (
           <div className="grid gap-1 border-t border-border/60 pt-2 pl-0.5 text-xs">
@@ -236,7 +236,7 @@ export function ProjectRailHoverCard(props: {
             ))}
             {preview.total > preview.rows.length ? (
               <div className="text-muted-foreground">
-                {gt("{count} more", { count: preview.total - preview.rows.length })}
+                {gt`${{ count: preview.total - preview.rows.length }} more`}
               </div>
             ) : null}
           </div>
