@@ -283,7 +283,7 @@ const RailEntry = memo(function RailEntry(props: {
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       <RailButton
-        label={project ? project.displayName : gt("No project")}
+        label={project ? project.displayName : gt`No project`}
         tint={tint}
         selected={props.selected}
         attentionCount={props.attentionCount}
@@ -398,13 +398,13 @@ const ProjectRail = memo(function ProjectRail(props: ProjectRailProps) {
     // moving to a neighbouring icon opens its card at once.
     <TooltipProvider delay={150} closeDelay={0} timeout={400}>
       <nav
-        aria-label={gt("Projects")}
+        aria-label={gt`Projects`}
         data-project-rail=""
         className="flex h-full shrink-0 flex-col items-center gap-2 border-r border-sidebar-border/70 bg-black/[0.035] pt-2 pb-3 dark:bg-black/25"
         style={{ width: PROJECT_RAIL_WIDTH }}
       >
         <RailButton
-          label={gt("All projects")}
+          label={gt`All projects`}
           selected={selectedScopeKeys.length === 0}
           attentionCount={attention.total}
           jumpLabel={jumpLabels?.all}
@@ -412,7 +412,7 @@ const ProjectRail = memo(function ProjectRail(props: ProjectRailProps) {
         >
           <LayersIcon className="size-4.5" />
         </RailButton>
-        <RailButton label={gt("Add project")} onClick={onAddProject}>
+        <RailButton label={gt`Add project`} onClick={onAddProject}>
           <PlusIcon className="size-4.5" />
         </RailButton>
         <div aria-hidden="true" className="h-px w-8 shrink-0 rounded-full bg-sidebar-border" />
