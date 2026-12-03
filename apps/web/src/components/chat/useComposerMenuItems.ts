@@ -268,6 +268,9 @@ export function useComposerMenuItems({
           query: pathTriggerQuery,
         }).map((item) => ({
           ...item,
+          project: projects.find(
+            (project) => item.id === `project:${project.environmentId}:${project.id}`,
+          ),
           pathKind: "directory" as const,
           searchTarget: { environmentId, cwd: gitCwd, query: pathTriggerQuery.trim() },
         })),
