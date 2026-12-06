@@ -35,6 +35,7 @@ import { Command, CommandGroup, CommandItem, CommandList } from "../ui/command";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
+import type { ComposerLinkedProjectItem } from "./composerLinkedProjectMentions";
 import { PierreEntryIcon } from "./PierreEntryIcon";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ComposerBanner } from "./ComposerBanner";
@@ -107,7 +108,8 @@ export type ComposerCommandItem =
       acpRegistryIconUrl: string | undefined;
       label: string;
       description: string;
-    };
+    }
+  | ComposerLinkedProjectItem;
 
 const HIDDEN_BY_MODAL = '[aria-hidden="true"], [inert]';
 
@@ -343,6 +345,8 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
       }}
     >
       {props.item.type === "path" && props.item.project ? (
+        <ProjectFavicon project={props.item.project} className="size-4 shrink-0" />
+      ) : props.item.type === "linked-project" ? (
         <ProjectFavicon project={props.item.project} className="size-4 shrink-0" />
       ) : props.item.type === "path" ? (
         <PierreEntryIcon
