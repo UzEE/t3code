@@ -50,6 +50,7 @@ import { useComposerPathSearch, useDebouncedValue, useThreadSearch } from "~/sta
 import { rankPullRequestMatches } from "../pullRequest/pullRequestList.logic";
 import type { ComposerCommandItem } from "./ComposerCommandMenu";
 import { matchComposerModelItems } from "./composerModelMentions";
+import { matchComposerLinkedProjectItems } from "./composerLinkedProjectMentions";
 import type { ModelEsque } from "./providerIconUtils";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import {
@@ -271,6 +272,12 @@ export function useComposerMenuItems({
           pathKind: "directory" as const,
           searchTarget: { environmentId, cwd: gitCwd, query: pathTriggerQuery.trim() },
         })),
+        ...matchComposerLinkedProjectItems({
+          projects,
+          linkedEnvironments,
+          query: composerTrigger.query,
+          describe: (machine) => gt`Project on ${machine}`,
+        }),
         ...workspaceEntries.entries.map((entry) => ({
           id: `path:${entry.kind}:${entry.path}`,
           type: "path" as const,
