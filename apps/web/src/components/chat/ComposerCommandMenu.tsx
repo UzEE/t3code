@@ -44,6 +44,7 @@ import { Command, CommandGroup, CommandItem, CommandList } from "../ui/command";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
+import type { ComposerLinkedProjectItem } from "./composerLinkedProjectMentions";
 import { PierreEntryIcon } from "./PierreEntryIcon";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ComposerBanner } from "./ComposerBanner";
@@ -122,7 +123,8 @@ export type ComposerCommandItem =
       label: string;
       description: string;
       modelSearchText: string;
-    };
+    }
+  | ComposerLinkedProjectItem;
 
 // Mounting every row only gets slow well past this; below it, plain rows cost less than a list.
 const MAX_PLAIN_ROWS = 50;
@@ -436,6 +438,8 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
       }}
     >
       {props.item.type === "path" && props.item.project ? (
+        <ProjectFavicon project={props.item.project} className="size-4 shrink-0" />
+      ) : props.item.type === "linked-project" ? (
         <ProjectFavicon project={props.item.project} className="size-4 shrink-0" />
       ) : props.item.type === "path" ? (
         <PierreEntryIcon
