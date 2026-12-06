@@ -483,10 +483,9 @@ export function AppSidebarLayout({
     "--panel-animation-duration": `${panelAnimationDurationMs}ms`,
     ...windowControlsInsetStyle,
     ...(!(isMacosDesktop && !isWindowFullscreen) && railWidth > 0
-      ? // Centers the sidebar toggle over the rail's icons, net of the rail's
-        // right border and the toggle's own 1px margin.
+      ? // Centers the sidebar toggle over the rail's icons, net of the rail's right border.
         {
-          "--workspace-controls-left": `calc(env(safe-area-inset-left) + (${railWidth}px - 1px - var(--workspace-titlebar-control-size)) / 2 - 1px)`,
+          "--workspace-controls-left": `calc(env(safe-area-inset-left) + (${railWidth}px - 1px - var(--workspace-titlebar-control-size)) / 2)`,
         }
       : {}),
   } as CSSProperties;
