@@ -25,10 +25,10 @@ import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { GitIcon } from "../Icons";
 import { getSourceControlPresentationForKind } from "../../sourceControlPresentation";
 import {
-  resolveSidebarThreadStatus,
-  resolveThreadLastVisitedAt,
-  type SidebarThreadStatus,
-} from "../Sidebar.logic";
+  resolveThreadListStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
+import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { ThreadHoverCard } from "../ThreadHoverCard";
 import { selectProjectRailPreviewThreads } from "./projectRail.logic";
 
@@ -51,7 +51,7 @@ export const ProjectRailCardContext = createContext<ProjectRailCardData | null>(
 // Mirrors the thread row's status icons, so a thread reads the same on the card.
 // The switch has no default, so a new upstream status fails the typecheck here.
 function resolveStatusBadge(input: {
-  readonly status: SidebarThreadStatus;
+  readonly status: ThreadListStatus;
   readonly isUnread: boolean;
   readonly isWoke: boolean;
   readonly goalActive: boolean;
@@ -177,7 +177,7 @@ function resolvePreview(
         thread,
         isUnread,
         badge: resolveStatusBadge({
-          status: resolveSidebarThreadStatus(thread),
+          status: resolveThreadListStatus(thread),
           isUnread,
           isWoke,
           goalActive: thread.goal?.status === "active",

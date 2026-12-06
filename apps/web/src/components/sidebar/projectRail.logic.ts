@@ -9,11 +9,9 @@ import { PROJECT_RAIL_COMMANDS } from "@t3tools/shared/keybindings";
 
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import type { SidebarThreadSummary } from "../../types";
-import {
-  hasUnseenCompletion,
-  orderItemsByPreferredIds,
-  sortThreadsForSidebar,
-} from "../Sidebar.logic";
+import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
+import { sortActiveThreadsByOrderKey } from "@t3tools/client-runtime/state/thread-sort";
+import { orderItemsByPreferredIds } from "../Sidebar.logic";
 
 /** Rail column width in px; the layout adds it to the thread list's width. */
 export const PROJECT_RAIL_WIDTH = 56;
@@ -352,7 +350,7 @@ export function selectProjectRailPreviewThreads<TThread extends RailThread>(inpu
       !effectiveSnoozed(thread, { now: input.now }),
   );
   // Threads that need the user lead; the rest keep the inbox's own order.
-  const ranked = sortThreadsForSidebar(unsettled)
+  const ranked = sortActiveThreadsByOrderKey(unsettled)
     .map((thread) => ({
       thread,
       isUnread: hasUnseenCompletion({
