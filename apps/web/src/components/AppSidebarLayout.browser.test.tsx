@@ -1,3 +1,4 @@
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -48,6 +49,8 @@ describe("sidebar toggle shortcut", () => {
     await page.viewport(1280, 800);
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
     document.documentElement.classList.add("wco");
+    // The project rail centers the toggle over its own icons instead.
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarProjectRailEnabled: false });
     const previousFontSize = document.documentElement.style.fontSize;
     try {
       await using screen = await render(
@@ -96,6 +99,7 @@ describe("sidebar toggle shortcut", () => {
     } finally {
       document.documentElement.classList.remove("wco");
       document.documentElement.style.fontSize = previousFontSize;
+      __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
     }
   });
 });
