@@ -6,6 +6,7 @@ import { cdp, page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 
 import * as primaryAuth from "~/environments/primary/auth";
+import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
 import { useSearchQueryHistoryStore } from "~/searchQueryHistoryStore";
 import {
   ENVIRONMENT_ID,
@@ -48,7 +49,12 @@ async function openSearchApp(
       .mockResolvedValue({ status: "authenticated" }),
   );
   await page.viewport(1400, 900);
-  const screen = stack.use(await openApp(`/${ENVIRONMENT_ID}/${second.id}`));
+  const screen = stack.use(
+    await openApp(`/${ENVIRONMENT_ID}/${second.id}`, () => {
+      // The project rail replaces the Projects menu these upstream tests use.
+      __setClientSettingsForTests({ ...getClientSettings(), sidebarProjectRailEnabled: false });
+    }),
+  );
   await vi.waitFor(() => {
     expect(screen.router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${second.id}`);
   });
