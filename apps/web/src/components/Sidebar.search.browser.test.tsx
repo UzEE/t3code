@@ -46,6 +46,8 @@ async function openSearchApp(history: ReadonlyArray<string> = []) {
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+    // The project rail replaces the Projects menu these upstream tests use.
+    sidebarProjectRailEnabled: false,
   });
   stack.use(
     vi
