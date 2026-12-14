@@ -84,7 +84,6 @@ import {
   pickRailIconTint,
   railHiddenIssueProjects,
   PROJECT_RAIL_WIDTH,
-  projectRailEntryOrderKeys,
   resolveProjectRailShortcut,
   resolveRailNewThreadProjectRef,
   toggleProjectRailEntryScope,
@@ -380,14 +379,15 @@ const ProjectRail = memo(function ProjectRail(props: ProjectRailProps) {
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over) return;
-    const orderKeysOf = (key: unknown) => {
-      const entry = entries.find((candidate) => candidate.key === key);
-      return entry ? projectRailEntryOrderKeys(entry) : [];
-    };
+    const indexOf = (key: unknown) => entries.findIndex((candidate) => candidate.key === key);
     reorderProjects(
-      entries.flatMap(projectRailEntryOrderKeys),
-      orderKeysOf(active.id),
-      orderKeysOf(over.id),
+      entries.map((entry) =>
+        entry.kind === "no-project"
+          ? { memberProjects: [{ physicalProjectKey: NO_PROJECT_SCOPE_KEY, workspaceRoot: "" }] }
+          : entry.group,
+      ),
+      indexOf(active.id),
+      indexOf(over.id),
     );
   };
   const entryKeys = entries.map((entry) => entry.key);
