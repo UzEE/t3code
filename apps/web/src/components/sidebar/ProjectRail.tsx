@@ -64,7 +64,7 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useUiStateStore } from "../../uiStateStore";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { projectFaviconUrlAtom } from "../../state/assets";
-import { ThreadHoverCardPopup } from "../ThreadHoverCard";
+import { ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { readIssueListPreferences, type IssueListPreferences } from "../issue/issueListPreferences";
 import { ProjectRailCardContext, ProjectRailHoverCard } from "./ProjectRailHoverCard";
 import {
@@ -73,7 +73,7 @@ import {
   threadShortcutContext,
 } from "../Sidebar.logic";
 import { useSidebar } from "../ui/sidebar";
-import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
+import { SharedTooltipProvider, SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   countProjectRailAttention,
@@ -188,8 +188,8 @@ function RailButton(props: {
   onContextMenu?: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined;
   /** Keyboard shortcut shown instead of the badge while its modifiers are held. */
   jumpLabel?: string | null | undefined;
-  /** Replaces the plain label tooltip, e.g. with a hover card popup. */
-  popup?: ReactNode;
+  /** Hover card shown instead of the plain label tooltip. */
+  card?: ReactNode;
   tooltipDisabled?: boolean;
   /** Colour washed over the tile while selected, e.g. a project icon's dominant colour. */
   tint?: string | null;
@@ -198,6 +198,32 @@ function RailButton(props: {
   const attentionCount = props.attentionCount ?? 0;
   const tintLayer =
     props.tint && props.selected ? `color-mix(in oklab, ${props.tint} 26%, transparent)` : null;
+  const button = (
+    <button
+      type="button"
+      aria-label={attentionLabel(props.label, attentionCount)}
+      aria-pressed={props.selected}
+      onClick={props.onClick}
+      onContextMenu={props.onContextMenu}
+      className={cn(
+        "relative flex size-9 cursor-pointer items-center justify-center rounded-xl text-sidebar-foreground/80 outline-hidden ring-ring transition-colors focus-visible:ring-2 focus-visible:ring-inset",
+        props.selected
+          ? "bg-sidebar-row-active text-sidebar-foreground shadow-xs/5"
+          : "bg-sidebar/70 hover:bg-sidebar-row-hover hover:text-sidebar-foreground dark:bg-sidebar-row-hover/60 dark:hover:bg-sidebar-row-hover",
+      )}
+      // A translucent layer over the selected background, not a replacement for it.
+      style={
+        tintLayer ? { backgroundImage: `linear-gradient(${tintLayer}, ${tintLayer})` } : undefined
+      }
+    >
+      {props.children}
+      {props.jumpLabel ? (
+        <RailJumpHint label={props.jumpLabel} />
+      ) : (
+        <RailBadge count={attentionCount} />
+      )}
+    </button>
+  );
   return (
     <div className="group/rail-item relative flex w-full justify-center">
       <span
@@ -209,41 +235,20 @@ function RailButton(props: {
             : "h-2 opacity-0 group-hover/rail-item:h-3 group-hover/rail-item:opacity-70",
         )}
       />
-      <Tooltip disabled={props.tooltipDisabled}>
-        <TooltipTrigger
-          render={
-            <button
-              type="button"
-              aria-label={attentionLabel(props.label, attentionCount)}
-              aria-pressed={props.selected}
-              onClick={props.onClick}
-              onContextMenu={props.onContextMenu}
-              className={cn(
-                "relative flex size-9 cursor-pointer items-center justify-center rounded-xl text-sidebar-foreground/80 outline-hidden ring-ring transition-colors focus-visible:ring-2 focus-visible:ring-inset",
-                props.selected
-                  ? "bg-sidebar-row-active text-sidebar-foreground shadow-xs/5"
-                  : "bg-sidebar/70 hover:bg-sidebar-row-hover hover:text-sidebar-foreground dark:bg-sidebar-row-hover/60 dark:hover:bg-sidebar-row-hover",
-              )}
-              // A translucent layer over the selected background, not a replacement for it.
-              style={
-                tintLayer
-                  ? { backgroundImage: `linear-gradient(${tintLayer}, ${tintLayer})` }
-                  : undefined
-              }
-            >
-              {props.children}
-              {props.jumpLabel ? (
-                <RailJumpHint label={props.jumpLabel} />
-              ) : (
-                <RailBadge count={attentionCount} />
-              )}
-            </button>
-          }
+      {props.card ? (
+        <ThreadHoverCardTrigger
+          card={props.card}
+          sideOffset={8}
+          disabled={props.tooltipDisabled}
+          render={button}
         />
-        {props.popup ?? (
-          <TooltipPopup side="right">{attentionLabel(props.label, attentionCount)}</TooltipPopup>
-        )}
-      </Tooltip>
+      ) : (
+        <SharedTooltipTrigger
+          label={attentionLabel(props.label, attentionCount)}
+          side="right"
+          render={button}
+        />
+      )}
     </div>
   );
 }
@@ -259,9 +264,12 @@ const RailEntry = memo(function RailEntry(props: {
   attentionCount: number;
   jumpLabel: string | null;
   onSelectEntry: (entryKey: string, additive: boolean) => void;
+  onOpenThread: (threadRef: ScopedThreadRef) => void;
   onOpenProjectSettings: ProjectRailProps["onOpenProjectSettings"];
 }) {
-  const { onOpenProjectSettings, onSelectEntry, project, scopeKey } = props;
+  const { onOpenProjectSettings, onOpenThread, onSelectEntry, project, scopeKey } = props;
+  // Opening a thread from the card closes it until the pointer returns to the icon.
+  const [cardDismissed, setCardDismissed] = useState(false);
   const { setNodeRef, transform, transition, listeners, isDragging } = useSortable({
     id: scopeKey,
   });
@@ -272,12 +280,18 @@ const RailEntry = memo(function RailEntry(props: {
   const handleContextMenu = (event: MouseEvent<HTMLButtonElement>) => {
     if (project) onOpenProjectSettings(event, project);
   };
+  const handleOpenThread = (threadRef: ScopedThreadRef) => {
+    setCardDismissed(true);
+    onSelectEntry(scopeKey, false);
+    onOpenThread(threadRef);
+  };
   return (
     <div
       ref={setNodeRef}
       // Drag listeners only, without dnd-kit's attributes: the rail buttons stay
       // ordinary buttons for keyboard users, and a short press still clicks.
       {...listeners}
+      onPointerEnter={() => setCardDismissed(false)}
       className={cn("w-full", isDragging && "relative z-10 opacity-80")}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
@@ -289,11 +303,13 @@ const RailEntry = memo(function RailEntry(props: {
         jumpLabel={props.jumpLabel}
         onClick={handleClick}
         onContextMenu={project ? handleContextMenu : undefined}
-        tooltipDisabled={isDragging}
-        popup={
-          <ThreadHoverCardPopup side="right" align="start" sideOffset={8}>
-            <ProjectRailHoverCard scopeKey={scopeKey} project={project} />
-          </ThreadHoverCardPopup>
+        tooltipDisabled={isDragging || cardDismissed}
+        card={
+          <ProjectRailHoverCard
+            scopeKey={scopeKey}
+            project={project}
+            onOpenThread={handleOpenThread}
+          />
         }
       >
         {project ? (
@@ -323,6 +339,7 @@ export interface ProjectRailProps {
   /** Plain click filters to this icon alone; Cmd/Ctrl-click adds or removes it. */
   onSelectEntry: (entryKey: string, additive: boolean) => void;
   onShowAll: () => void;
+  onOpenThread: (threadRef: ScopedThreadRef) => void;
   onAddProject: () => void;
   onOpenProjectSettings: (
     event: MouseEvent<HTMLButtonElement>,
@@ -349,6 +366,7 @@ const ProjectRail = memo(function ProjectRail(props: ProjectRailProps) {
     now,
     onAddProject,
     onOpenProjectSettings,
+    onOpenThread,
     onSelectEntry,
     onShowAll,
     scopeKeyByProjectRef,
@@ -394,30 +412,30 @@ const ProjectRail = memo(function ProjectRail(props: ProjectRailProps) {
   const cardData = { threads, scopeKeyByProjectRef, now, noProjectMembers };
 
   return (
-    // Same timing as the thread list's hover cards: once one card is open,
-    // moving to a neighbouring icon opens its card at once.
-    <TooltipProvider delay={150} closeDelay={0} timeout={400}>
-      <nav
-        aria-label={gt`Projects`}
-        data-project-rail=""
-        className="flex h-full shrink-0 flex-col items-center gap-2 border-r border-sidebar-border/70 bg-black/[0.035] pt-2 pb-3 dark:bg-black/25"
-        style={{ width: PROJECT_RAIL_WIDTH }}
-      >
-        <RailButton
-          label={gt`All projects`}
-          selected={selectedScopeKeys.length === 0}
-          attentionCount={attention.total}
-          jumpLabel={jumpLabels?.all}
-          onClick={onShowAll}
+    // The rail's own provider, inside the card context, so an open card follows
+    // thread updates without re-rendering the icons.
+    <ProjectRailCardContext value={cardData}>
+      <SharedTooltipProvider>
+        <nav
+          aria-label={gt`Projects`}
+          data-project-rail=""
+          className="flex h-full shrink-0 flex-col items-center gap-2 border-r border-sidebar-border/70 bg-black/[0.035] pt-2 pb-3 dark:bg-black/25"
+          style={{ width: PROJECT_RAIL_WIDTH }}
         >
-          <LayersIcon className="size-4.5" />
-        </RailButton>
-        <RailButton label={gt`Add project`} onClick={onAddProject}>
-          <PlusIcon className="size-4.5" />
-        </RailButton>
-        <div aria-hidden="true" className="h-px w-8 shrink-0 rounded-full bg-sidebar-border" />
-        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto overscroll-contain py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <ProjectRailCardContext value={cardData}>
+          <RailButton
+            label={gt`All projects`}
+            selected={selectedScopeKeys.length === 0}
+            attentionCount={attention.total}
+            jumpLabel={jumpLabels?.all}
+            onClick={onShowAll}
+          >
+            <LayersIcon className="size-4.5" />
+          </RailButton>
+          <RailButton label={gt`Add project`} onClick={onAddProject}>
+            <PlusIcon className="size-4.5" />
+          </RailButton>
+          <div aria-hidden="true" className="h-px w-8 shrink-0 rounded-full bg-sidebar-border" />
+          <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto overscroll-contain py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
@@ -434,15 +452,16 @@ const ProjectRail = memo(function ProjectRail(props: ProjectRailProps) {
                     attentionCount={attention.byScopeKey.get(entry.key) ?? 0}
                     jumpLabel={jumpLabels?.byScopeKey.get(entry.key) ?? null}
                     onSelectEntry={onSelectEntry}
+                    onOpenThread={onOpenThread}
                     onOpenProjectSettings={onOpenProjectSettings}
                   />
                 ))}
               </SortableContext>
             </DndContext>
-          </ProjectRailCardContext>
-        </div>
-      </nav>
-    </TooltipProvider>
+          </div>
+        </nav>
+      </SharedTooltipProvider>
+    </ProjectRailCardContext>
   );
 });
 
@@ -632,6 +651,7 @@ export function ProjectRailColumn(props: {
   snapshotsReady: boolean;
   routeDraftProjectRef: string | null;
   routeThreadRef: ScopedThreadRef | null;
+  onOpenThread: (threadRef: ScopedThreadRef) => void;
   onOpenProjectSettings: (project: SidebarProjectSnapshot) => void;
 }) {
   const { onSelectedScopeKeysChange, projectGroups, selectedScopeKeys, routeThreadRef } = props;
@@ -673,6 +693,7 @@ export function ProjectRailColumn(props: {
     );
   });
   const showAll = useStableCallback(() => onSelectedScopeKeysChange([]));
+  const openThread = useStableCallback(props.onOpenThread);
   const selectAddedEntry = useStableCallback((entryKey: string) => selectEntry(entryKey, false));
   const { isMobile, setOpenMobile } = useSidebar();
   const openAddProject = useStableCallback(() => {
@@ -771,6 +792,7 @@ export function ProjectRailColumn(props: {
         noProjectMembers={noProjectMembers}
         onSelectEntry={selectEntry}
         onShowAll={showAll}
+        onOpenThread={openThread}
         onAddProject={openAddProject}
         onOpenProjectSettings={openProjectSettings}
         jumpLabels={jumpLabels}

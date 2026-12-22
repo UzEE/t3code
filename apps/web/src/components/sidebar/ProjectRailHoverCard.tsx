@@ -10,6 +10,7 @@ import {
   ShieldQuestionIcon,
   UserRoundIcon,
 } from "lucide-react";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 import { msg, useGT, useMessages } from "gt-react";
 import { createContext, use } from "react";
 
@@ -191,6 +192,7 @@ function resolvePreview(
 export function ProjectRailHoverCard(props: {
   scopeKey: string;
   project: SidebarProjectSnapshot | null;
+  onOpenThread: (threadRef: ScopedThreadRef) => void;
 }) {
   const data = use(ProjectRailCardContext);
   const localLastVisitedAtByKey = useUiStateStore((store) => store.threadLastVisitedAtById);
@@ -214,9 +216,11 @@ export function ProjectRailHoverCard(props: {
         preview && preview.total > 0 ? (
           <div className="grid gap-1 border-t border-border/60 pt-2 pl-0.5 text-xs">
             {preview.rows.map(({ thread, isUnread, badge }) => (
-              <div
+              <button
                 key={scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))}
-                className="flex min-w-0 items-center gap-2"
+                type="button"
+                onClick={() => props.onOpenThread(scopeThreadRef(thread.environmentId, thread.id))}
+                className="-mx-1.5 -my-0.5 flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 py-0.5 text-left outline-hidden ring-ring hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-inset"
               >
                 <span
                   className={cn(
@@ -232,7 +236,7 @@ export function ProjectRailHoverCard(props: {
                     <span className="sr-only">{m(badge.label)}</span>
                   </span>
                 ) : null}
-              </div>
+              </button>
             ))}
             {preview.total > preview.rows.length ? (
               <div className="text-muted-foreground">

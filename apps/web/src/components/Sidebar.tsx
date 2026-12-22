@@ -3813,6 +3813,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             : null
         }
         routeThreadRef={routeThreadRef}
+        onOpenThread={navigateToThread}
         onOpenProjectSettings={openProjectSettings}
       />
       <SidebarContent
