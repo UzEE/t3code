@@ -48,6 +48,7 @@ import {
   resolveShortcutCommand,
 } from "../../keybindings";
 import { resolveThreadActionProjectRef } from "../../lib/chatThreadActions";
+import { readNewThreadProjectRef } from "../../lib/newThreadProject";
 import { isTerminalFocused } from "../../lib/terminalFocus";
 import { cn } from "../../lib/utils";
 import { isModelPickerOpen } from "../../modelPickerVisibility";
@@ -614,7 +615,7 @@ export function useRailScopedNewThread(input: {
       }),
     });
     if (!projectRef) return false;
-    void newThreadContext.handleNewThread(projectRef);
+    void newThreadContext.handleNewThread(readNewThreadProjectRef(projectRef));
     return true;
   };
   // Capture phase, so the filtered project wins over the chat route's own
