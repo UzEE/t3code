@@ -155,7 +155,7 @@ export type ProjectRailEntry<TGroup> =
       readonly group: TGroup;
     };
 
-export function projectRailEntryOrderKeys(entry: ProjectRailEntry<RailProjectGroup>): string[] {
+function projectRailEntryOrderKeys(entry: ProjectRailEntry<RailProjectGroup>): string[] {
   return entry.kind === "no-project"
     ? [NO_PROJECT_SCOPE_KEY]
     : entry.group.memberProjects.map((member) => member.physicalProjectKey);
