@@ -1,5 +1,5 @@
 import type { ComposerProjectCandidate } from "@t3tools/client-runtime/composerThreadItems";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { foldSearchQuery } from "@t3tools/shared/paletteSearch";
 import { fileBasename } from "@t3tools/shared/path";
 

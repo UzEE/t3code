@@ -1,10 +1,7 @@
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import {
-  isListedThreadLineage,
-  type EnvironmentId,
-  type ProjectId,
-  type ScopedProjectRef,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import { PROJECT_RAIL_COMMANDS } from "@t3tools/shared/keybindings";
 
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";

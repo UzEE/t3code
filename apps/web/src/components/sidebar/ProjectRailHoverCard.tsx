@@ -10,7 +10,7 @@ import {
   ShieldQuestionIcon,
   UserRoundIcon,
 } from "lucide-react";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { msg, useGT, useMessages } from "gt-react";
 import { createContext, use } from "react";
 
