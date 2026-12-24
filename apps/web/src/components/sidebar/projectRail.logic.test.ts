@@ -1,5 +1,5 @@
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
-import { KeybindingRule } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { KeybindingRule } from "@t3tools/contracts/keybindings";
 import { PROJECT_RAIL_COMMANDS } from "@t3tools/shared/keybindings";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";

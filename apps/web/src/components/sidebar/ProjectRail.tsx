@@ -13,7 +13,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { useGT } from "gt-react";
 import { LayersIcon, MessageSquareDashedIcon, PlusIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
-import type { KeybindingCommand, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
 import {
   buildProjectGroups,
   selectProjectGroupingSettings,
@@ -25,7 +26,8 @@ import {
 } from "@t3tools/shared/keybindings";
 import { isProjectFaviconFallbackUrl } from "@t3tools/shared/projectFavicon";
 import * as Effect from "effect/Effect";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import {
   memo,
   useEffect,
