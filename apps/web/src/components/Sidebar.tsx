@@ -3988,7 +3988,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectGroups: scopeGroups,
     selectedScopeKeys: projectScopeKeys,
     newThreadContext,
-    routeThreadRef,
+    routeThreadRef: shortcutPanelRef,
   });
 
   const viewed = newThreadContext.activeThread ?? newThreadContext.activeDraftThread;
@@ -4051,7 +4051,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? `${routeDraftThread.environmentId}:${routeDraftThread.projectId}`
             : null
         }
-        routeThreadRef={routeThreadRef}
+        routeThreadRef={shortcutPanelRef}
         onOpenThread={navigateToThread}
         onOpenProjectSettings={openProjectSettings}
       />
