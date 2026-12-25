@@ -278,7 +278,7 @@ export function useComposerMenuItems({
         ...matchComposerLinkedProjectItems({
           projects,
           linkedEnvironments,
-          query: composerTrigger.query,
+          query: pathTriggerQuery,
           describe: (machine) => gt`Project on ${machine}`,
         }),
         ...workspaceEntries.entries.map((entry) => ({
