@@ -1,17 +1,7 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
-import {
-  AlarmClockIcon,
-  CircleAlertIcon,
-  CircleCheckIcon,
-  CircleDashedIcon,
-  CircleDotDashedIcon,
-  MessageCircleQuestionIcon,
-  ShieldQuestionIcon,
-  UserRoundIcon,
-} from "lucide-react";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { msg, useGT, useMessages } from "gt-react";
+import { useGT } from "gt-react";
 import { createContext, use } from "react";
 
 import { cn } from "../../lib/utils";
@@ -25,13 +15,10 @@ import { useUiStateStore } from "../../uiStateStore";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { GitIcon } from "../Icons";
 import { getSourceControlPresentationForKind } from "../../sourceControlPresentation";
-import {
-  resolveThreadListStatus,
-  type ThreadListStatus,
-} from "@t3tools/client-runtime/state/thread-status";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { ThreadHoverCard } from "../ThreadHoverCard";
 import { selectProjectRailPreviewThreads } from "./projectRail.logic";
+import { resolveSidebarThreadStatus, TopStatusIcon } from "./SidebarThreadRow";
 
 const GitHubIcon = getSourceControlPresentationForKind("github").Icon;
 
@@ -48,83 +35,6 @@ export interface ProjectRailCardData {
 // Read only by an open hover card, so thread updates re-render the card being
 // looked at and nothing else on the rail.
 export const ProjectRailCardContext = createContext<ProjectRailCardData | null>(null);
-
-// Mirrors the thread row's status icons, so a thread reads the same on the card.
-// The switch has no default, so a new upstream status fails the typecheck here.
-function resolveStatusBadge(input: {
-  readonly status: ThreadListStatus;
-  readonly isUnread: boolean;
-  readonly isWoke: boolean;
-  readonly goalActive: boolean;
-}) {
-  switch (input.status) {
-    case "working":
-      return {
-        label: input.goalActive
-          ? msg({ context: "thread status" })`Goal`
-          : msg({ context: "thread status" })`Working`,
-        Icon: CircleDashedIcon,
-        className: "text-info-foreground",
-      };
-    case "waiting":
-      return {
-        label: msg({ context: "thread status" })`Waiting`,
-        Icon: CircleDotDashedIcon,
-        className: "text-muted-foreground",
-      };
-    case "approval":
-      return {
-        label: msg({ context: "thread status" })`Approval`,
-        Icon: ShieldQuestionIcon,
-        className: "text-warning-foreground",
-      };
-    case "input":
-      return {
-        label: msg({ context: "thread status" })`Input`,
-        Icon: MessageCircleQuestionIcon,
-        className: "text-indigo-600 dark:text-indigo-300",
-      };
-    case "request":
-      return {
-        label: msg({ context: "thread status" })`Request`,
-        Icon: UserRoundIcon,
-        className: "text-guest-foreground",
-      };
-    case "limited":
-      return {
-        label: msg({ context: "thread status" })`Limited`,
-        Icon: CircleAlertIcon,
-        className: "text-warning-foreground",
-      };
-    case "failed":
-      return {
-        label: msg({ context: "thread status" })`Failed`,
-        Icon: CircleAlertIcon,
-        className: "text-error-foreground",
-      };
-    case "ready":
-      if (input.isWoke) {
-        return {
-          label: msg({ context: "thread status" })`Woke`,
-          Icon: AlarmClockIcon,
-          className: "text-warning-foreground",
-        };
-      }
-      return input.isUnread
-        ? {
-            label: msg({ context: "thread status" })`Done`,
-            Icon: CircleCheckIcon,
-            className: "text-success-foreground",
-          }
-        : null;
-  }
-}
-
-function parseTimestampMs(value: string | null | undefined): number | null {
-  if (!value) return null;
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
-}
 
 function repositoryLabel(project: SidebarProjectSnapshot): string | null {
   const identity = project.repositoryIdentity;
@@ -153,6 +63,7 @@ function resolvePreview(
   data: ProjectRailCardData,
   scopeKey: string,
   localLastVisitedAtByKey: Readonly<Record<string, string>>,
+  gt: ReturnType<typeof useGT>,
 ) {
   const lastVisitedAt = (thread: SidebarThreadSummary) =>
     resolveThreadLastVisitedAt(
@@ -169,22 +80,16 @@ function resolvePreview(
   });
   return {
     total: selected.total,
-    rows: selected.threads.map(({ thread, isUnread }) => {
-      // Same rule as the thread row: a timer wake stays lit until the user visits.
-      const wokeAtMs = parseTimestampMs(threadWokeAt(thread, { now: data.now }));
-      const visitedMs = parseTimestampMs(lastVisitedAt(thread));
-      const isWoke = wokeAtMs !== null && (visitedMs === null || visitedMs < wokeAtMs);
-      return {
+    rows: selected.threads.map(({ thread, isUnread }) => ({
+      thread,
+      isUnread,
+      badge: resolveSidebarThreadStatus(
         thread,
-        isUnread,
-        badge: resolveStatusBadge({
-          status: resolveThreadListStatus(thread),
-          isUnread,
-          isWoke,
-          goalActive: thread.goal?.status === "active",
-        }),
-      };
-    }),
+        lastVisitedAt(thread),
+        threadWokeAt(thread, { now: data.now }),
+        gt,
+      ).topStatus,
+    })),
   };
 }
 
@@ -198,7 +103,6 @@ export function ProjectRailHoverCard(props: {
   const localLastVisitedAtByKey = useUiStateStore((store) => store.threadLastVisitedAtById);
   const machineByEnvironmentId = useEnvironmentMachines();
   const gt = useGT();
-  const m = useMessages();
   const { project, scopeKey } = props;
 
   const members = project?.memberProjects ?? data?.noProjectMembers ?? [];
@@ -207,7 +111,7 @@ export function ProjectRailHoverCard(props: {
   ];
   const repository = project ? repositoryLabel(project) : null;
 
-  const preview = data ? resolvePreview(data, scopeKey, localLastVisitedAtByKey) : null;
+  const preview = data ? resolvePreview(data, scopeKey, localLastVisitedAtByKey, gt) : null;
 
   return (
     <ThreadHoverCard
@@ -232,8 +136,8 @@ export function ProjectRailHoverCard(props: {
                 </span>
                 {badge ? (
                   <span className={cn("inline-flex", badge.className)}>
-                    <badge.Icon aria-hidden className="size-3.5 shrink-0" />
-                    <span className="sr-only">{m(badge.label)}</span>
+                    <TopStatusIcon icon={badge.icon} />
+                    <span className="sr-only">{badge.label}</span>
                   </span>
                 ) : null}
               </button>

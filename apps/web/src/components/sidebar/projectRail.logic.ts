@@ -1,4 +1,7 @@
-import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
+import {
+  effectiveSnoozed,
+  hasUnseenPermissionDenial,
+} from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
@@ -269,16 +272,15 @@ type RailThread = Pick<
   | "settledOverride"
   | "snoozedUntil"
   | "snoozedAt"
+  | "source"
   | "pendingBackgroundTasks"
   | "pendingGuestMessageCount"
   | "unsettledAt"
 >;
 
 /**
- * A thread needs the user when it is blocked on them (approval, input or a
- * guest's message request) or finished a run they have not opened yet.
- * Settled, snoozed, archived and subagent threads never count: the sidebar
- * does not surface them either.
+ * Blocked on the user, or finished or stopped on a blocked action since they last looked.
+ * Threads the sidebar does not surface never count.
  */
 function threadNeedsAttention(
   thread: RailThread,
@@ -295,7 +297,8 @@ function threadNeedsAttention(
   ) {
     return true;
   }
-  return hasUnseenCompletion({ ...thread, lastVisitedAt });
+  const seen = { ...thread, lastVisitedAt };
+  return hasUnseenPermissionDenial(seen) || hasUnseenCompletion(seen);
 }
 
 /**

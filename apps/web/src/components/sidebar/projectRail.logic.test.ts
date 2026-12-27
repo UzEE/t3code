@@ -136,6 +136,11 @@ describe("countProjectRailAttention", () => {
         lastVisitedAt: "2026-03-09T10:01:00.000Z",
       }),
       thread("seen", "p1", { latestRun: completedRun, lastVisitedAt: "2026-03-09T10:06:00.000Z" }),
+      thread("blocked-never-opened", "p1", {
+        latestRun: completedRun,
+        lastVisitedAt: undefined,
+        source: { latestRunPermissionDenied: true },
+      }),
       thread("settled", "p1", { hasPendingUserInput: true, settledOverride: "settled" }),
       thread("archived", "p1", {
         hasPendingUserInput: true,
@@ -154,8 +159,8 @@ describe("countProjectRailAttention", () => {
       now: "2026-03-09T11:00:00.000Z",
     });
 
-    expect(result.total).toBe(5);
-    expect(result.byScopeKey.get("project-1")).toBe(3);
+    expect(result.total).toBe(6);
+    expect(result.byScopeKey.get("project-1")).toBe(4);
     expect(result.byScopeKey.get(NO_PROJECT_SCOPE_KEY)).toBe(1);
   });
 
