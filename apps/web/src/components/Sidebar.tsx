@@ -4121,7 +4121,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               searchHighlight={searchHighlight}
               onClearSearch={clearThreadSearch}
             />
-            {scopedProjectGroups.length > 0 && !showEmptyState ? (
+            {scopedProjectGroups.length > 0 && !showEmptyState && !projectRailVisible ? (
               <div className="mt-1 flex px-2">
                 <SharedTooltipTrigger
                   label={<T>Show all projects</T>}
