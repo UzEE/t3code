@@ -9,7 +9,12 @@ import { getMessages, msg } from "gt-react";
 import { isWebUrl } from "@t3tools/shared/url";
 import { requestConfirmDialog } from "./confirmDialog";
 import { dismissContextMenu, showContextMenuFallback } from "./contextMenuFallback";
-import { readBrowserClientSettings, writeBrowserClientSettings } from "./clientPersistenceStorage";
+import {
+  readBrowserClientSettings,
+  restoreProjectRailEnabled,
+  saveProjectRailEnabled,
+  writeBrowserClientSettings,
+} from "./clientPersistenceStorage";
 
 let cachedApi: LocalApi | undefined;
 
@@ -75,13 +80,16 @@ export function createLocalApi(): LocalApi {
     persistence: {
       getClientSettings: async () => {
         if (window.desktopBridge) {
-          return window.desktopBridge.getClientSettings();
+          const settings = await window.desktopBridge.getClientSettings();
+          return settings && restoreProjectRailEnabled(settings);
         }
         return readBrowserClientSettings();
       },
       setClientSettings: async (settings) => {
         if (window.desktopBridge) {
-          return window.desktopBridge.setClientSettings(settings);
+          await window.desktopBridge.setClientSettings(settings);
+          saveProjectRailEnabled(settings);
+          return;
         }
         writeBrowserClientSettings(settings);
       },

@@ -1,3 +1,4 @@
+import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 function createLocalStorageStub(): Storage {
@@ -54,4 +55,30 @@ describe("clientPersistenceStorage", () => {
       expect(testWindow.localStorage.getItem("t3code:client-settings:v1")).toBe(value);
     },
   );
+
+  it("keeps the project rail off when the desktop app drops that setting", async () => {
+    const testWindow = getTestWindow();
+    let saved: ClientSettings | null = null;
+    testWindow.desktopBridge = {
+      getClientSettings: async () => saved,
+      setClientSettings: async (settings: ClientSettings) => {
+        // An official app saves without the key and reads the default back.
+        saved = {
+          ...settings,
+          sidebarProjectRailEnabled: DEFAULT_CLIENT_SETTINGS.sidebarProjectRailEnabled,
+        };
+      },
+    } as NonNullable<Window["desktopBridge"]>;
+    const { createLocalApi } = await import("./localApi");
+    const { persistence } = createLocalApi();
+
+    await persistence.setClientSettings({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarProjectRailEnabled: false,
+    });
+
+    expect(await persistence.getClientSettings()).toMatchObject({
+      sidebarProjectRailEnabled: false,
+    });
+  });
 });
