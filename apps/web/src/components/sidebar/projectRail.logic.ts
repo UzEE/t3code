@@ -4,11 +4,11 @@ import {
 } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@t3tools/contracts/environment";
-import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import { PROJECT_RAIL_COMMANDS } from "@t3tools/shared/keybindings";
 
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import type { SidebarThreadSummary } from "../../types";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
 import { sortActiveThreadsByOrderKey } from "@t3tools/client-runtime/state/thread-sort";
 import { orderItemsByPreferredIds } from "../Sidebar.logic";
@@ -258,6 +258,7 @@ type RailThread = Pick<
   | "archivedAt"
   | "createdAt"
   | "environmentId"
+  | "handoff"
   | "hasActionableProposedPlan"
   | "hasPendingApprovals"
   | "hasPendingUserInput"
@@ -267,6 +268,7 @@ type RailThread = Pick<
   | "latestRun"
   | "latestUserMessageAt"
   | "lineage"
+  | "movedFrom"
   | "projectId"
   | "runtime"
   | "settledOverride"
@@ -280,14 +282,12 @@ type RailThread = Pick<
 
 /**
  * Blocked on the user, or finished or stopped on a blocked action since they last looked.
- * Threads the sidebar does not surface never count.
  */
 function threadNeedsAttention(
   thread: RailThread,
   lastVisitedAt: string | undefined,
   now: string,
 ): boolean {
-  if (thread.archivedAt !== null || !isListedThreadLineage(thread.lineage)) return false;
   if (thread.settledOverride === "settled") return false;
   if (effectiveSnoozed(thread, { now })) return false;
   if (
@@ -304,7 +304,7 @@ function threadNeedsAttention(
 /**
  * Counts threads needing attention per project scope key. Physical project
  * keys (`environmentId:projectId`) map to a scope key; threads outside the
- * map are counted only in the total.
+ * map are counted only in the total, and threads the sidebar hides never count.
  */
 export function countProjectRailAttention(input: {
   readonly threads: readonly RailThread[];
@@ -314,7 +314,7 @@ export function countProjectRailAttention(input: {
 }): { readonly total: number; readonly byScopeKey: ReadonlyMap<string, number> } {
   const byScopeKey = new Map<string, number>();
   let total = 0;
-  for (const thread of input.threads) {
+  for (const thread of filterVisibleThreadListThreads(input.threads)) {
     if (!threadNeedsAttention(thread, input.resolveLastVisitedAt(thread), input.now)) continue;
     total += 1;
     const scopeKey = input.scopeKeyByProjectRef.get(`${thread.environmentId}:${thread.projectId}`);
@@ -340,12 +340,10 @@ export function selectProjectRailPreviewThreads<TThread extends RailThread>(inpu
   readonly threads: ReadonlyArray<{ readonly thread: TThread; readonly isUnread: boolean }>;
   readonly total: number;
 } {
-  const unsettled = input.threads.filter(
+  const unsettled = filterVisibleThreadListThreads(input.threads).filter(
     (thread) =>
       input.scopeKeyByProjectRef.get(`${thread.environmentId}:${thread.projectId}`) ===
         input.scopeKey &&
-      thread.archivedAt === null &&
-      isListedThreadLineage(thread.lineage) &&
       thread.settledOverride !== "settled" &&
       !effectiveSnoozed(thread, { now: input.now }),
   );

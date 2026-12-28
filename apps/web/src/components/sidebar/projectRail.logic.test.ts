@@ -146,6 +146,10 @@ describe("countProjectRailAttention", () => {
         hasPendingUserInput: true,
         archivedAt: "2026-03-09T10:00:00.000Z",
       }),
+      thread("left-behind", "p1", { hasPendingApprovals: true }),
+      thread("moved-here", "p1", {
+        movedFrom: { environmentId, threadId: ThreadId.make("left-behind") },
+      }),
       thread("scratch-input", "scratch", { hasPendingUserInput: true }),
       thread("unscoped", "elsewhere", { hasPendingApprovals: true }),
     ];
