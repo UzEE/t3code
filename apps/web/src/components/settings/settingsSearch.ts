@@ -1883,6 +1883,7 @@ const SETTINGS_SUBSECTIONS = {
       "working-shelf",
       "boring-sidebar",
       "boring-sidebar-multiline",
+      "project-rail",
     ],
   },
   confirmations: {
