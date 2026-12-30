@@ -59,6 +59,8 @@ describe("clientPersistenceStorage", () => {
   it("keeps the project rail off when the desktop app drops that setting", async () => {
     const testWindow = getTestWindow();
     let saved: ClientSettings | null = null;
+    // threadPopoutStore, which localApi loads, listens on the window at import.
+    testWindow.addEventListener = vi.fn();
     testWindow.desktopBridge = {
       getClientSettings: async () => saved,
       setClientSettings: async (settings: ClientSettings) => {
